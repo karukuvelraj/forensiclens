@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Forensic Report — {{ filename }}</title>
+  <link rel="stylesheet" href="/static/css/style.css"/>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container">
+      <div class="logo">
+        <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+          <rect width="28" height="28" rx="6" fill="#4F46E5"/>
+          <path d="M7 14L11 18L21 10" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>ForensicLens</span>
+      </div>
+      <nav>
+        <a href="/">← New Analysis</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="result-hero">
+      <div class="container">
+        <h1>Forensic Report</h1>
+
+        {% if source == 'url' %}
+          <p class="subtitle">
+            Source:
+            {% if platform %}
+              <span class="platform-tag">{{ platform | upper }}</span>
+            {% endif %}
+            <a href="{{ source_url }}" target="_blank" rel="noopener" class="source-link">
+              {{ source_url[:80] }}{% if source_url | length > 80 %}…{% endif %}
+            </a>
+          </p>
+          {% if warning %}
+          <div class="result-warning">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+              <path d="M8 2L14.5 13H1.5L8 2Z" stroke="#92400e" stroke-width="1.4" stroke-linejoin="round"/>
+              <path d="M8 6.5v3M8 11v.5" stroke="#92400e" stroke-width="1.4" stroke-linecap="round"/>
+            </svg>
+            {{ warning }}
+          </div>
+          {% endif %}
+        {% else %}
+          <p class="subtitle">File: <strong>{{ filename }}</strong></p>
+        {% endif %}
+
+      </div>
+    </section>
+
+    <div class="container result-layout">
+
+      <!-- ── Left column: image + verdict + ELA ── -->
+      <div class="result-left">
+
+        <div class="uploaded-image-card">
+          <img src="{{ image_url }}" alt="Analyzed image" class="analyzed-img"/>
+        </div>
+
+        <!-- Overall score card -->
+        <div class="verdict-card risk-{{ report.risk_color }}">
+          <div class="verdict-header">
+            <span class="verdict-label">Overall verdict</span>
+            <span class="verdict-score">{{ report.overall_score_pct }}</span>
+          </div>
+          <div class="verdict-bar">
+            <div class="verdict-fill" style="width: {{ report.overall_score_pct }}"></div>
+          </div>
+          <div class="risk-level">{{ report.risk_level }}</div>
+          <p class="risk-message">{{ report.risk_message }}</p>
+        </div>
+
+        <!-- Recommendations -->
+        {% if report.recommendations %}
+        <div class="recommendations-card">
+          <h3>Recommendations</h3>
+          <ul>
+            {% for rec in report.recommendations %}
+            <li>{{ rec }}</li>
+            {% endfor %}
+          </ul>
+        </div>
+        {% endif %}
+
+        <!-- ELA heatmap -->
+        {% if ela.ela_image_b64 %}
+        <div class="ela-card">
+          <h3>ELA Heatmap</h3>
+          <p class="card-sub">Bright regions indicate higher error levels — potential tampering zones.</p>
+          <img src="data:image/png;base64,{{ ela.ela_image_b64 }}" alt="ELA heatmap" class="ela-img"/>
+        </div>
+        {% endif %}
+
+      </div>
+
+      <!-- ── Right column: module breakdown ── -->
+      <div class="result-right">
+        <h2>Module breakdown</h2>
+
+        {% for item in report.breakdown %}
+        <div class="module-card {% if item.score and item.score > 0.45 %}module-suspicious{% elif item.score and item.score > 0.25 %}module-warning{% else %}module-ok{% endif %}">
+
+          <div class="module-header">
+            <div class="module-name">{{ item.module }}</div>
+            <div class="module-meta">
+              {% if item.score is not none %}
+                <span class="module-score">{{ item.score_pct }}</span>
+                <span class="module-verdict verdict-{{ item.verdict.replace(' ', '-') }}">{{ item.verdict }}</span>
+              {% else %}
+                <span class="module-verdict verdict-na">{{ item.verdict }}</span>
+              {% endif %}
+            </div>
+          </div>
+
+          {% if item.score is not none %}
+          <div class="module-bar-track">
+            <div class="module-bar-fill {% if item.score > 0.45 %}bar-red{% elif item.score > 0.25 %}bar-orange{% else %}bar-green{% endif %}"
+                 style="width: {{ (item.score * 100) | round | int }}%">
+            </div>
+          </div>
+          {% endif %}
+
+          <p class="module-details">{{ item.details }}</p>
+          <span class="module-weight">Weight: {{ (item.weight * 100) | round | int }}%</span>
+
+        </div>
+        {% endfor %}
+
+        <!-- Raw EXIF collapsible -->
+        {% if exif.raw_exif %}
+        <details class="exif-details">
+          <summary>Raw EXIF metadata</summary>
+          <table class="exif-table">
+            {% for key, val in exif.raw_exif.items() %}
+            <tr>
+              <td class="exif-key">{{ key }}</td>
+              <td class="exif-val">{{ val }}</td>
+            </tr>
+            {% endfor %}
+          </table>
+        </details>
+        {% endif %}
+
+        <a href="/" class="btn-primary"
+           style="display:inline-block;margin-top:24px;text-decoration:none;text-align:center;">
+          Analyze Another Image
+        </a>
+
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <div class="container">
+      <p>ForensicLens · Final Year Project · Built with FastAPI + OpenCV + Pillow</p>
+    </div>
+  </footer>
+</body>
+</html>

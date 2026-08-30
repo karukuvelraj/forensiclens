@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Image Forensics — Social Media Tampering Detector</title>
+  <link rel="stylesheet" href="/static/css/style.css"/>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container">
+      <div class="logo">
+        <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+          <rect width="28" height="28" rx="6" fill="#4F46E5"/>
+          <path d="M7 14L11 18L21 10" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>ForensicLens</span>
+      </div>
+      <nav>
+        <a href="/">Analyze</a>
+        <a href="#how-it-works">How it works</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="container">
+        <h1>Detect image manipulation<br>from social media</h1>
+        <p class="subtitle">Upload an image <em>or paste a URL</em> to run a multi-layer forensic analysis — ELA, EXIF inspection, copy-move detection, noise analysis, and JPEG artifact scanning.</p>
+      </div>
+    </section>
+
+    <section class="upload-section">
+      <div class="container">
+
+        <!-- ── Tab switcher ── -->
+        <div class="tab-bar">
+          <button class="tab-btn active" id="tab-upload" onclick="switchTab('upload')">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 10V4M8 4L5.5 6.5M8 4L10.5 6.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 12h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+            Upload Image
+          </button>
+          <button class="tab-btn" id="tab-url" onclick="switchTab('url')">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M6.5 9.5a3.5 3.5 0 0 0 4.95 0l1.5-1.5a3.5 3.5 0 0 0-4.95-4.95l-.86.86" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M9.5 6.5a3.5 3.5 0 0 0-4.95 0l-1.5 1.5a3.5 3.5 0 0 0 4.95 4.95l.86-.86" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+            Paste URL
+          </button>
+        </div>
+
+        <!-- ── Upload tab ── -->
+        <div id="panel-upload" class="tab-panel">
+          <form action="/analyze" method="POST" enctype="multipart/form-data" id="upload-form">
+            <div class="drop-zone" id="drop-zone">
+              <input type="file" name="file" id="file-input" accept=".jpg,.jpeg,.png,.webp,.bmp,.tiff" hidden/>
+              <div class="drop-inner">
+                <svg class="upload-icon" viewBox="0 0 48 48" fill="none">
+                  <rect width="48" height="48" rx="12" fill="#EEF2FF"/>
+                  <path d="M24 30V18M24 18L19 23M24 18L29 23" stroke="#4F46E5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path d="M14 36h20" stroke="#4F46E5" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+                <p class="drop-title">Drag & drop your image here</p>
+                <p class="drop-sub">or <button type="button" class="link-btn" onclick="document.getElementById('file-input').click()">browse files</button></p>
+                <p class="drop-hint">Supports JPG, PNG, WebP, BMP · Max 10 MB</p>
+              </div>
+              <div class="preview-box" id="preview-box" style="display:none">
+                <img id="preview-img" src="" alt="Preview"/>
+                <div class="preview-info">
+                  <span id="preview-name"></span>
+                  <button type="button" class="link-btn remove-btn" onclick="removeFile()">✕ Remove</button>
+                </div>
+              </div>
+            </div>
+            <button type="submit" class="btn-primary" id="submit-upload-btn" disabled>
+              <span class="btn-text">Run Forensic Analysis</span>
+              <span class="btn-spinner" style="display:none">
+                <svg class="spin" viewBox="0 0 24 24" fill="none" width="20" height="20">
+                  <circle cx="12" cy="12" r="10" stroke="white" stroke-width="2.5" stroke-dasharray="31.4" stroke-dashoffset="10"/>
+                </svg>
+                Analyzing…
+              </span>
+            </button>
+          </form>
+        </div>
+
+        <!-- ── URL tab ── -->
+        <div id="panel-url" class="tab-panel" style="display:none">
+          <form action="/analyze/url" method="POST" id="url-form">
+
+            {% if url_error %}
+            <div class="url-error-box">
+              <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><circle cx="9" cy="9" r="8" stroke="#dc2626" stroke-width="1.5"/><path d="M9 5.5v4M9 11.5v.5" stroke="#dc2626" stroke-width="1.5" stroke-linecap="round"/></svg>
+              <p>{{ url_error }}</p>
+            </div>
+            {% endif %}
+
+            <div class="url-input-box">
+              <label for="image_url" class="url-label">Image URL</label>
+              <div class="url-row">
+                <input
+                  type="url"
+                  name="image_url"
+                  id="image_url"
+                  class="url-input"
+                  placeholder="https://example.com/image.jpg  or paste a social media image link"
+                  value="{{ url_input or '' }}"
+                  required
+                  oninput="onUrlInput(this)"
+                />
+                <button type="submit" class="btn-primary url-submit-btn" id="submit-url-btn" disabled>
+                  <span class="btn-text">Analyze</span>
+                  <span class="btn-spinner" style="display:none">
+                    <svg class="spin" viewBox="0 0 24 24" fill="none" width="18" height="18">
+                      <circle cx="12" cy="12" r="10" stroke="white" stroke-width="2.5" stroke-dasharray="31.4" stroke-dashoffset="10"/>
+                    </svg>
+                  </span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Social media guidance -->
+            <div class="url-platform-guide">
+              <p class="guide-title">How to get a direct image URL from social media:</p>
+              <div class="guide-grid">
+                <div class="guide-card">
+                  <span class="platform-badge ig">IG</span>
+                  <div>
+                    <strong>Instagram</strong>
+                    <p>Open image in full screen → long-press (mobile) or right-click (desktop) → <em>Copy image address</em></p>
+                  </div>
+                </div>
+                <div class="guide-card">
+                  <span class="platform-badge tw">𝕏</span>
+                  <div>
+                    <strong>Twitter / X</strong>
+                    <p>Click image to expand → right-click → <em>Copy image address</em> (link ends with pbs.twimg.com)</p>
+                  </div>
+                </div>
+                <div class="guide-card">
+                  <span class="platform-badge fb">f</span>
+                  <div>
+                    <strong>Facebook</strong>
+                    <p>Click image to open viewer → right-click → <em>Copy image address</em></p>
+                  </div>
+                </div>
+                <div class="guide-card">
+                  <span class="platform-badge wa">W</span>
+                  <div>
+                    <strong>WhatsApp Web</strong>
+                    <p>Open image → right-click → <em>Copy image address</em> or download and upload instead</p>
+                  </div>
+                </div>
+                <div class="guide-card">
+                  <span class="platform-badge rd">R</span>
+                  <div>
+                    <strong>Reddit</strong>
+                    <p>Click image → right-click → <em>Copy image address</em> (i.redd.it links work directly)</p>
+                  </div>
+                </div>
+                <div class="guide-card">
+                  <span class="platform-badge gen">🔗</span>
+                  <div>
+                    <strong>Any Website</strong>
+                    <p>Right-click any image → <em>Copy image address</em> — paste the link here directly</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          </form>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ── User Note Section ── -->
+    <section class="user-note-section">
+      <div class="container">
+        <div class="note-header">
+          <svg width="22" height="22" viewBox="0 0 22 22" fill="none">
+            <circle cx="11" cy="11" r="10" stroke="#4F46E5" stroke-width="1.8"/>
+            <path d="M11 7v4.5M11 14.5v.5" stroke="#4F46E5" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          <h2>What this system can — and cannot — detect</h2>
+        </div>
+        <p class="note-intro">ForensicLens uses <strong>5 classical forensic techniques</strong> to analyse images. Understanding its scope helps you interpret results correctly. Results are <strong>probabilistic, not definitive</strong>.</p>
+        <div class="note-grid">
+          <div class="note-card note-can">
+            <div class="note-card-title"><span class="note-icon">✅</span> What it CAN detect</div>
+            <ul class="note-list">
+              <li><strong>Photoshop / GIMP edits on JPEG photos</strong><span>Re-saving after editing leaves compression artifacts that ELA picks up. Confidence: <em>70–80%</em></span></li>
+              <li><strong>Copy-paste manipulation within an image</strong><span>If a region was duplicated and pasted elsewhere inside the same photo. Confidence: <em>65–70%</em></span></li>
+              <li><strong>Editing software signatures in metadata</strong><span>Photoshop, Lightroom, Canva, GIMP, Snapseed traces found in EXIF data. Confidence: <em>70–80%</em></span></li>
+              <li><strong>Double JPEG compression (re-saved after edit)</strong><span>Detected via DCT coefficient histogram analysis on JPEG files. Confidence: <em>60–70%</em></span></li>
+              <li><strong>Missing or mismatched camera metadata</strong><span>Images with no camera info, or GPS/timestamp inconsistencies flag as suspicious.</span></li>
+            </ul>
+          </div>
+          <div class="note-card note-partial">
+            <div class="note-card-title"><span class="note-icon">⚠️</span> What it detects PARTIALLY</div>
+            <ul class="note-list">
+              <li><strong>Images downloaded from Instagram / Facebook</strong><span>Social media re-compresses images on upload, which can reduce ELA signal strength. EXIF is stripped entirely.</span></li>
+              <li><strong>WhatsApp / Telegram forwarded images</strong><span>Heavy re-compression flattens compression artifacts. Only noise and copy-move analysis remain useful.</span></li>
+              <li><strong>PNG and WebP images</strong><span>ELA and DCT modules are JPEG-specific. Only copy-move, noise, and EXIF modules run fully on these formats.</span></li>
+              <li><strong>Lightly colour-filtered images</strong><span>Brightness/contrast adjustments may not leave strong enough artifacts for detection at this accuracy level.</span></li>
+            </ul>
+          </div>
+          <div class="note-card note-cannot">
+            <div class="note-card-title"><span class="note-icon">❌</span> What it CANNOT detect</div>
+            <ul class="note-list">
+              <li><strong>AI-generated images (Midjourney, DALL-E, Stable Diffusion)</strong><span>AI-generated images have no classical forensic artifacts. A deepfake will score as "authentic". Requires ML module (v2.0+).</span></li>
+              <li><strong>Deepfake face swaps</strong><span>Face replacement via AI leaves no compression or copy-move trace detectable by classical methods.</span></li>
+              <li><strong>Manipulations on PNG exported from Photoshop</strong><span>If edits were done on a lossless layer and exported as fresh PNG, ELA and DCT produce no useful signal.</span></li>
+              <li><strong>Screenshots</strong><span>Screenshots have no camera EXIF, uniform noise patterns, and no JPEG history — all signals appear "clean".</span></li>
+            </ul>
+          </div>
+        </div>
+        <div class="disclaimer-banner">
+          <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M9 2L16.5 15H1.5L9 2Z" stroke="#92400e" stroke-width="1.5" stroke-linejoin="round"/><path d="M9 7v3.5M9 12.5v.5" stroke="#92400e" stroke-width="1.5" stroke-linecap="round"/></svg>
+          <p><strong>Important:</strong> A result of "Likely Authentic" does <em>not</em> guarantee the image is unmodified. This tool is an academic research prototype achieving <strong>60–70% accuracy</strong> using classical methods. Do not use it as the sole basis for any legal, journalistic, or enforcement decision.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="how-it-works" id="how-it-works">
+      <div class="container">
+        <h2>How the analysis works</h2>
+        <div class="techniques-grid">
+          <div class="technique-card">
+            <div class="technique-icon ela-icon">ELA</div>
+            <h3>Error Level Analysis</h3>
+            <p>Re-saves the image at known JPEG quality and detects regions with abnormal compression errors — a strong sign of tampering.</p>
+            <span class="weight-badge">35% weight</span>
+          </div>
+          <div class="technique-card">
+            <div class="technique-icon exif-icon">EXIF</div>
+            <h3>Metadata Inspection</h3>
+            <p>Scans for missing camera data, editing software signatures, timestamp mismatches, and social media processing markers.</p>
+            <span class="weight-badge">25% weight</span>
+          </div>
+          <div class="technique-card">
+            <div class="technique-icon cm-icon">CM</div>
+            <h3>Copy-Move Detection</h3>
+            <p>Uses ORB keypoint matching to find regions that have been duplicated and pasted elsewhere within the image.</p>
+            <span class="weight-badge">20% weight</span>
+          </div>
+          <div class="technique-card">
+            <div class="technique-icon noise-icon">NA</div>
+            <h3>Noise Analysis</h3>
+            <p>Checks camera sensor noise consistency across image blocks. Spliced images from different sources break this pattern.</p>
+            <span class="weight-badge">10% weight</span>
+          </div>
+          <div class="technique-card">
+            <div class="technique-icon dct-icon">DCT</div>
+            <h3>DCT Histogram</h3>
+            <p>Detects double JPEG compression artifacts in frequency coefficients — a tell-tale sign of re-saving after editing.</p>
+            <span class="weight-badge">10% weight</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      <p>ForensicLens · Final Year Project · Built with FastAPI + OpenCV + Pillow</p>
+    </div>
+  </footer>
+
+  <script src="/static/js/upload.js"></script>
+</body>
+</html>

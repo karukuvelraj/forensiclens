@@ -76,7 +76,7 @@ ForensicLens is a **Final Year Project** that lets you upload any image and run 
 
 ```bash
 # 1. Clone the repository
-git clone [https://github.com/yourusername/forensiclens.git](https://github.com/karukuvelraj/forensiclens.git)
+git clone https://github.com/karukuvelraj/forensiclens.git
 cd forensiclens
 
 # 2. (Optional) Create a virtual environment

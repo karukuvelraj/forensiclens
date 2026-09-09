@@ -1,306 +1,267 @@
-# 🔍 ForensicLens — Image Forensics Against Online Social Media
+﻿# ForensicLens
 
-![Python](https://img.shields.io/badge/Python-3.10%2B-blue?logo=python)
-![FastAPI](https://img.shields.io/badge/FastAPI-0.111-009688?logo=fastapi)
-![OpenCV](https://img.shields.io/badge/OpenCV-4.9-5C3EE8?logo=opencv)
-![License](https://img.shields.io/badge/License-MIT-green)
-![Accuracy](https://img.shields.io/badge/Detection%20Accuracy-60--70%25-orange)
-![Status](https://img.shields.io/badge/Status-Active-brightgreen)
+ForensicLens is a web-based image forgery detection project designed to analyze uploaded images for possible manipulation using multiple forensic techniques. The system combines classical digital forensics methods with a lightweight web interface built using FastAPI, allowing users to upload an image and receive a structured risk assessment based on suspicious visual and metadata-based evidence.
 
-> A web-based multi-technique image forensics system for detecting manipulation, tampering, and forgery in images shared on online social media platforms.
+This project was developed as a final-year project to explore how image authenticity can be assessed using practical forensic signal analysis rather than relying on a single detection method. The goal is to create a simple yet effective forensic analysis system that can detect traces of editing, re-saving, copy-move manipulation, and metadata inconsistencies.
 
 ---
 
-## 📸 What is ForensicLens?
+## Project Overview
 
-ForensicLens is a **Final Year Project** that lets you upload any image and run a comprehensive forensic analysis to detect signs of manipulation. It uses **5 complementary classical techniques** and combines them into a single weighted confidence score.
+With the rapid growth of image editing tools and social media sharing, manipulated images are now commonly circulated online. Small changes such as object removal, region duplication, re-compression, or metadata alteration can be difficult to detect by visual inspection alone.
 
-**No GPU required. No cloud dependency. Runs entirely on your machine.**
-
----
-
-## ✨ Features
-
-| Feature | Description |
-|---|---|
-| 🎯 **Multi-technique analysis** | 5 independent forensic modules working together |
-| 📊 **Weighted scoring** | Intelligent aggregation with 5-level risk classification |
-| 🖼️ **ELA Heatmap** | Visual heatmap highlighting suspicious regions |
-| 📋 **EXIF inspection** | Detects editing software, missing metadata, timestamp mismatches |
-| 🔁 **Copy-move detection** | Finds duplicated regions using ORB keypoint matching |
-| 📡 **JSON API** | Programmatic access via REST endpoint |
-| 🌐 **Web interface** | Clean drag-and-drop upload UI, no installation for end users |
-| ⚡ **Fast** | Typical analysis time: 3–8 seconds per image |
+ForensicLens addresses this issue by applying several independent image forensic techniques and combining their outputs into a final suspicion score. The project demonstrates how multiple weak signals can be integrated into a single risk model for better decision support.
 
 ---
 
-## 🧪 Forensic Modules
+## Objective
 
+The primary objective of this project is to build an image forgery detection system that can:
+
+- detect signs of tampering in a user-uploaded image
+- inspect image metadata for editing traces
+- identify duplicate or copied regions within an image
+- analyze noise and compression inconsistencies
+- generate a final suspicion score and recommendation
+
+This project is intended for educational, experimental, and research-oriented use rather than as a replacement for professional forensic investigation systems.
+
+---
+
+## Core Detection Techniques
+
+The system uses several widely studied image forensic approaches:
+
+- Error Level Analysis (ELA): detects compression inconsistencies that often appear after editing or re-saving
+- EXIF Metadata Analysis: checks for editing software signatures, metadata loss, and suspicious timestamps
+- Copy-Move Detection: identifies duplicated image regions using feature matching techniques
+- Noise Analysis: detects inconsistent noise patterns associated with tampering or splicing
+- DCT / Frequency Analysis: evaluates compression artifacts and frequency-domain anomalies
+
+These techniques are combined into a final risk score using a weighted aggregation method.
+
+---
+
+## Why This Project Matters
+
+Digital image forensics is an important area of research in cybersecurity, media verification, and trust analysis. The ability to identify altered images is valuable in many contexts such as journalism, forensic investigation, social media moderation, and digital evidence review.
+
+This project provides a practical understanding of how image authenticity checks can be implemented using open-source libraries and classical image-processing methods.
+
+---
+
+## Technologies Used
+
+- Python
+- FastAPI
+- OpenCV
+- Pillow
+- NumPy
+- SciPy
+- Jinja2
+- HTML, CSS, and JavaScript
+
+---
+
+## Features
+
+- Upload image files for forensic analysis
+- Submit image URL for remote analysis
+- Run multiple forensic checks in a single workflow
+- Generate a final risk score and risk level
+- Display module-wise results and recommendation messages
+- Support both web interface and JSON API usage
+- Easy to extend with additional forensic modules
+
+---
+
+## Application Workflow
+
+1. User uploads an image or provides an image URL.
+2. The application validates the file and stores it temporarily.
+3. Each forensic module runs independently.
+4. The output from all modules is aggregated into a final score.
+5. The report is displayed to the user with suspicious indicators and recommendations.
+
+---
+
+## Project Structure
+
+```text
+image_forensics/
+├── app.py
+├── requirements.txt
+├── README.md
+├── forensics/
+│   ├── __init__.py
+│   ├── ela.py
+│   ├── exif_analysis.py
+│   ├── copy_move.py
+│   ├── noise_analysis.py
+│   ├── dct_analysis.py
+│   ├── score.py
+│   └── url_fetcher.py
+├── static/
+│   ├── css/
+│   └── js/
+├── templates/
+│   ├── upload.html
+│   └── result.html
+├── uploads/
+└── results/
 ```
-┌─────────────────────────────────────────────────────────┐
-│                  ForensicLens Pipeline                  │
-├──────────────┬──────────────────────────────┬───────────┤
-│ Module       │ Technique                    │ Weight    │
-├──────────────┼──────────────────────────────┼───────────┤
-│ ELA          │ Error Level Analysis          │   35%     │
-│ EXIF         │ Metadata inspection           │   25%     │
-│ Copy-Move    │ ORB keypoint matching         │   20%     │
-│ Noise        │ Block noise inconsistency     │   10%     │
-│ DCT          │ Double JPEG compression       │   10%     │
-└──────────────┴──────────────────────────────┴───────────┘
-                          │
-                          ▼
-               Weighted Score Aggregator
-                          │
-                          ▼
-         ┌────────────────────────────────┐
-         │ Risk Levels                    │
-         │  0–25%   → ✅ Authentic        │
-         │  25–45%  → 🟡 Low suspicion   │
-         │  45–65%  → 🟠 Moderate        │
-         │  65–85%  → 🔴 High suspicion  │
-         │  85–100% → ⛔ Near certain    │
-         └────────────────────────────────┘
-```
 
 ---
 
-## 🚀 Quick Start
+## Installation
 
-### Prerequisites
-
-- Python 3.12 or higher
-- pip
-
-### Installation
+### 1. Clone the repository
 
 ```bash
-# 1. Clone the repository
 git clone https://github.com/karukuvelraj/forensiclens.git
 cd forensiclens
+```
 
-# 2. (Optional) Create a virtual environment
-python -m venv venv
-source venv/bin/activate        # Linux/macOS
-venv\Scripts\activate           # Windows
+### 2. Create a virtual environment
 
-# 3. Install dependencies
+```bash
+python -m venv env
+```
+
+Windows:
+
+```bash
+env\Scripts\activate
+```
+
+Linux/macOS:
+
+```bash
+source env/bin/activate
+```
+
+### 3. Install dependencies
+
+```bash
 pip install -r requirements.txt
+```
 
-# 4. Start the server
+---
+
+## Running the Application
+
+```bash
 python app.py
-
-# 5. Open in browser
-# → http://localhost:8000
 ```
 
-The server will start at `http://localhost:8000` with hot-reload enabled.
+Then open the browser:
 
----
-
-## 📦 Project Structure
-
-```
-forensiclens/
-│
-├── app.py                      # FastAPI application (routes, upload, API)
-├── requirements.txt            # Python dependencies
-│
-├── forensics/                  # 🔬 Forensic analysis modules
-│   ├── __init__.py
-│   ├── ela.py                  # Error Level Analysis
-│   ├── exif_analysis.py        # EXIF metadata inspection
-│   ├── copy_move.py            # Copy-move detection (ORB)
-│   ├── noise_analysis.py       # Block-level noise inconsistency
-│   ├── dct_analysis.py         # DCT double compression detection
-│   └── score.py                # Weighted score aggregator & risk classifier
-│
-├── templates/                  # Jinja2 HTML templates
-│   ├── upload.html             # Upload page UI
-│   └── result.html             # Forensic report page
-│
-├── static/                     # Frontend assets
-│   ├── css/style.css           # Stylesheet
-│   └── js/upload.js            # Drag-and-drop & form logic
-│
-└── uploads/                    # Temporary uploaded images (auto-created)
+```text
+http://localhost:8000
 ```
 
 ---
 
-## 🌐 API Reference
+## API Endpoints
 
-### Web Interface
-| Method | Endpoint | Description |
-|---|---|---|
-| `GET` | `/` | Upload page |
-| `POST` | `/analyze` | Analyse image → returns HTML report |
+### File Upload Analysis
+
+```http
+POST /analyze
+```
+
+### URL-Based Analysis
+
+```http
+POST /analyze/url
+```
 
 ### JSON API
+
 ```http
 POST /api/analyze
-Content-Type: multipart/form-data
 ```
 
-**Request body:**
-```
-file: <image binary>
-```
-
-**Response:**
-```json
-{
-  "filename": "photo.jpg",
-  "report": {
-    "overall_score": 0.62,
-    "overall_score_pct": "62.0%",
-    "risk_level": "Moderate suspicion",
-    "risk_color": "orange",
-    "breakdown": [
-      { "module": "ELA", "score": 0.71, "verdict": "suspicious", "details": "..." },
-      { "module": "EXIF", "score": 0.45, "verdict": "suspicious", "details": "..." }
-    ],
-    "recommendations": ["Review ELA heatmap for tampered regions."]
-  },
-  "modules": {
-    "ela":        { "score": 0.71, "details": "...", "verdict": "suspicious" },
-    "exif":       { "score": 0.45, "flags": [...], "raw_exif": {...} },
-    "copy_move":  { "score": 0.10, "match_count": 2 },
-    "noise":      { "score": 0.28, "noise_map_stats": {...} },
-    "dct":        { "score": 0.55, "histogram_dip_score": 0.48 }
-  }
-}
-```
-
-**Error responses:**
-| Code | Reason |
-|---|---|
-| `400` | Unsupported file type or file > 10 MB |
-| `422` | No file provided |
-| `500` | Internal analysis error |
+The JSON response includes the final risk score, module-wise breakdown, and recommendations for the image under analysis.
 
 ---
 
-## 🖼️ Supported Formats
+## Risk Classification
 
-| Format | ELA | EXIF | Copy-Move | Noise | DCT |
-|---|---|---|---|---|---|
-| JPEG / JPG | ✅ | ✅ | ✅ | ✅ | ✅ |
-| PNG | ⚠️ Limited | ✅ | ✅ | ✅ | ➖ N/A |
-| WebP | ⚠️ Limited | ✅ | ✅ | ✅ | ➖ N/A |
-| BMP | ⚠️ Limited | ➖ | ✅ | ✅ | ➖ N/A |
-| TIFF | ⚠️ Limited | ✅ | ✅ | ✅ | ➖ N/A |
+The final score is categorized into a simple forensic risk level:
 
-> ✅ Full support · ⚠️ Limited · ➖ Not applicable
+- Authentic
+- Low suspicion
+- Moderate suspicion
+- High suspicion
+- Almost certainly manipulated
 
----
-
-## 📊 Detection Accuracy
-
-| Forgery Type | Accuracy |
-|---|---|
-| JPEG re-save / light editing | 65–75% |
-| Editing software traces (EXIF) | 70–80% |
-| Copy-move within image | 55–65% |
-| Image splicing | 50–60% |
-| **Overall (all modules combined)** | **60–70%** |
-
-> Evaluated on CASIA v1.0 and Columbia Uncompressed Image Splicing datasets.
+This classification is based on the weighted combination of multiple analysis results, rather than a single detection signal.
 
 ---
 
-## 📋 Requirements
+## Research and Technical References
 
-```txt
-fastapi
-uvicorn[standard]
-python-multipart
-jinja2
-Pillow
-opencv-python-headless
-numpy
-scipy
-```
+The following publications, datasets, and framework documentation provide the theoretical and practical background for the forensic techniques used in this project:
 
----
+### Photo Forensics Foundations
 
-## 🔮 Roadmap: Achieving >90% Accuracy
+- H. Farid, *Photo Forensics*, MIT Press, 2016. [Publisher page](https://mitpress.mit.edu/9780262035347/photo-forensics/)
+- H. Farid, "Image forgery detection," *IEEE Signal Processing Magazine*, vol. 26, no. 2, pp. 16–25, 2009. [IEEE Xplore](https://ieeexplore.ieee.org/document/4787639)
 
-The current v1.0 uses classical methods only. The roadmap to >90% accuracy:
+### Error Level and Compression Analysis
 
-| Version | Improvement | Target Accuracy |
-|---|---|---|
-| **v1.0** (current) | Classical methods | 60–70% |
-| **v1.5** | Adaptive ELA, SIFT+RANSAC, Wavelet noise | 70–78% |
-| **v2.0** | EfficientNet-B4 fine-tuned on CASIA v2.0 | 82–87% |
-| **v2.5** | MantraNet + MVSS-Net pixel localisation | 87–92% |
-| **v3.0** | Hybrid ensemble + LightGBM meta-learner | >92% |
+- N. Krawetz, "A Picture's Worth: Digital Image Analysis," *Black Hat Briefings*, 2007. [Author's direct site mirror (PDF)](https://www.hackerfactor.com/papers/bh-dc-07-krawetz-wp.pdf)
 
-See [`docs/Future_Improvements.docx`](docs/) for the full technical roadmap.
+### Copy-Move and Region Matching
 
-### Fastest upgrade to >85% (no training required):
-```bash
-# 1. Clone MantraNet
-git clone https://github.com/ISICV/MantraNet
+- V. Christlein, C. Riess, J. Jordan, C. Riess, and E. Angelopoulou, "An evaluation of popular copy-move forgery detection approaches," *IEEE Transactions on Information Forensics and Security*, vol. 7, no. 6, pp. 1841–1854, 2012. [IEEE Xplore](https://ieeexplore.ieee.org/document/6272355)
 
-# 2. Download pre-trained weights (MantraNetv4.pt)
+### Noise Variance and Splicing Detection
 
-# 3. Add forensics/ml_mantranet.py module
-# 4. Update weights in forensics/score.py
-#    MantraNet: 40%, ELA: 20%, EXIF: 15%, Copy-Move: 15%, Noise: 5%, DCT: 5%
-```
+- B. Mahdian and S. Saic, "Using noise uncertainties for image splicing detection," *Image and Vision Computing*, vol. 27, no. 10, pp. 1205–1216, 2009. [DOI](https://doi.org/10.1016/j.imavis.2009.02.001)
+
+### Datasets and Frameworks
+
+- [CASIA Image Tampering Detection Dataset (CASIA 2.0 Repository)](https://github.com/namtpham/casia2groundtruth)
+- [FastAPI documentation](https://fastapi.tiangolo.com/)
 
 ---
 
-## 🧑‍💻 Development
+## Limitations
 
-### Running with hot reload
-```bash
-uvicorn app:app --host 0.0.0.0 --port 8000 --reload
-```
+This project is a practical academic prototype and should be interpreted as a forensic analysis support tool rather than a definitive forensic decision system. The system provides probabilistic evidence and recommendations, not legal proof.
 
-### Adding a new forensic module
-
-Each module must return a dict with this interface:
-```python
-def run_my_module(image_path: str) -> dict:
-    return {
-        "score": 0.0,           # float 0.0–1.0 (suspicion level)
-        "details": "...",       # human-readable explanation
-        "verdict": "likely authentic",  # or "suspicious" / "error" / "not applicable"
-    }
-```
-
-Then register it in `app.py` and add its weight to `forensics/score.py`.
-
-### Running tests (coming in v1.5)
-```bash
-pytest tests/ -v
-```
+The accuracy of the results depends on the quality of the image, type of manipulation, and the strengths of the individual detection methods used.
 
 ---
 
-## ⚠️ Disclaimer
+## Future Enhancements
 
-ForensicLens is an academic research tool intended for educational purposes. Detection results are probabilistic, not definitive. A **"likely authentic"** result does **not** guarantee that an image has not been modified. Do not use this tool as the sole basis for legal, journalistic, or enforcement decisions.
+The project can be extended in several directions:
 
----
-
-## 🙏 Acknowledgements
-
-- [CASIA Image Tampering Detection Dataset](http://forensics.idealtest.org/) — Chinese Academy of Sciences
-- [MantraNet](https://github.com/ISICV/MantraNet) — Wu et al., CVPR 2019
-- [MVSS-Net](https://github.com/dong03/MVSS-Net) — Dong et al., IEEE TPAMI 2022
-- [OpenCV](https://opencv.org/) — Open Source Computer Vision Library
-- [FastAPI](https://fastapi.tiangolo.com/) — Modern Python web framework
+- improved copy-move detection with stronger matching algorithms
+- more detailed region highlighting for suspicious areas
+- enhanced noise analysis and frequency-domain methods
+- dataset-based evaluation and validation
+- support for additional image formats
+- integration of deep learning-based forgery detection models
 
 ---
 
-## 👨‍🎓 Project Info
+## Acknowledgements
 
-> **Final Year Project** — Master of Computer Application, Computer Application  
-> Academic Year: 2022 – 2024
+This project was developed as part of a final-year project focused on digital image forensics, image processing, and web application development. It uses open-source frameworks and forensic analysis techniques widely adopted in the field of computer vision and media verification.
 
 ---
 
-<p align="center">Built with using FastAPI · OpenCV · Pillow · SciPy</p>
+## Conclusion
+
+ForensicLens demonstrates how classical digital image forensic techniques can be integrated into a simple web application to assist in identifying possible image manipulation. The project highlights the importance of combining multiple forensic signals and provides a practical foundation for further research and development in image authenticity analysis.
+
+---
+
+## License
+
+This project is intended for academic and educational purposes.
+
